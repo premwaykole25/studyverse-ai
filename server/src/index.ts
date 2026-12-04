@@ -35,10 +35,17 @@ app.use(
       if (process.env.RAILWAY_PUBLIC_DOMAIN) {
         allowedOrigins.push(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
       }
+      if (process.env.VERCEL_URL) {
+        allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
+      }
+      if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+        allowedOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+      }
 
       if (
         allowedOrigins.includes(origin) ||
         origin.endsWith('.up.railway.app') ||
+        origin.endsWith('.vercel.app') ||
         origin === config.clientOrigin
       ) {
         return callback(null, true);
@@ -67,10 +74,10 @@ app.use('/api/materials', materialsRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/rooms', roomsRouter);
 
-// Serve built client in production if present
+// Serve built client in standalone production (Railway / local build)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, '../../client/dist');
-if (fs.existsSync(clientDist)) {
+if (!process.env.VERCEL && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
@@ -80,7 +87,11 @@ if (fs.existsSync(clientDist)) {
 
 app.use(errorHandler);
 
-app.listen(config.port, '0.0.0.0', () => {
-  console.log(`StudyVerse AI server listening on http://0.0.0.0:${config.port}`);
-  console.log(`Gemini AI status: ${isAiConfigured() ? 'configured' : 'NOT configured (set GEMINI_API_KEY in environment)'}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(config.port, '0.0.0.0', () => {
+    console.log(`StudyVerse AI server listening on http://0.0.0.0:${config.port}`);
+    console.log(`Gemini AI status: ${isAiConfigured() ? 'configured' : 'NOT configured (set GEMINI_API_KEY in environment)'}`);
+  });
+}
+
+export default app;

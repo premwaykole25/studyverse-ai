@@ -6,7 +6,9 @@ import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.resolve(__dirname, '../../data');
+const dataDir = process.env.VERCEL
+  ? '/tmp/studyverse-data'
+  : path.resolve(__dirname, '../../data');
 const roomsFile = path.join(dataDir, 'rooms.json');
 
 export interface RoomMember {
