@@ -1,0 +1,46 @@
+# Environment variables & secrets (NEVER commit real env files or keys)
+.env
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.test
+.env.*.local
+!.env.example
+
+# Private keys, certificates, credentials & tokens
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*credentials*.json
+*serviceAccount*.json
+*secret*.json
+*.token
+
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+dist/
+client/dist/
+server/dist/
+build/
+*.tsbuildinfo
+
+# Logs, caches & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.agents/
+
+# Uploads, runtime state & temporary files
+server/uploads/
+server/data/
+tmp/
