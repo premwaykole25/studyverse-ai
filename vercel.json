@@ -1,28 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "frontend": {
-      "root": "client/",
-      "rewrites": [
-        {
-          "source": "/((?!assets/|audio/).*)",
-          "destination": "/index.html"
-        }
-      ]
-    },
-    "backend": {
-      "root": "server/",
-      "entrypoint": "src/index.ts"
+  "framework": null,
+  "installCommand": "npm install --no-audit --no-fund && npm --prefix server install --no-audit --no-fund && npm --prefix client install --no-audit --no-fund",
+  "buildCommand": "npm --prefix server run build && npm --prefix client run build",
+  "outputDirectory": "client/dist",
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 120
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": { "service": "backend" }
+      "destination": "/api/index.mjs?__vercel_path=$1"
     },
     {
-      "source": "/(.*)",
-      "destination": { "service": "frontend" }
+      "source": "/((?!api/|assets/|audio/).*)",
+      "destination": "/index.html"
     }
   ]
 }
