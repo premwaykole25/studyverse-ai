@@ -44,3 +44,7 @@ Thumbs.db
 server/uploads/
 server/data/
 tmp/
+.vercel/
+
+.vercel
+.env*

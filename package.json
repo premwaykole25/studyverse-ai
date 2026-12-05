@@ -2,6 +2,7 @@
   "name": "studyverse-ai",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "StudyVerse AI — Upload. Understand. Master. AI-powered educational SaaS platform.",
   "scripts": {
     "install:all": "npm install && npm --prefix client install && npm --prefix server install",
