@@ -105,7 +105,23 @@ export function uploadMaterialFile(
           );
         }
       } catch {
-        reject(new ApiClientError('Invalid server response during upload.', { status: xhr.status }));
+        if (xhr.status === 413) {
+          reject(
+            new ApiClientError(
+              'File exceeds the 4.5 MB upload limit on this host. Please compress the file or use Paste Text.',
+              { code: 'PAYLOAD_TOO_LARGE', status: 413, retryable: false }
+            )
+          );
+          return;
+        }
+        reject(
+          new ApiClientError(
+            xhr.status >= 500
+              ? `Server error (${xhr.status}) while processing upload. Please retry in a moment.`
+              : 'Invalid server response during upload.',
+            { status: xhr.status, retryable: xhr.status >= 500 }
+          )
+        );
       }
     };
 
@@ -426,7 +442,23 @@ export function scanHandwrittenImageApi(
           );
         }
       } catch {
-        reject(new ApiClientError('Invalid server response during OCR scan.', { status: xhr.status }));
+        if (xhr.status === 413) {
+          reject(
+            new ApiClientError(
+              'Image exceeds the 4.5 MB upload limit on this host. Please resize/compress the photo and try again.',
+              { code: 'PAYLOAD_TOO_LARGE', status: 413, retryable: false }
+            )
+          );
+          return;
+        }
+        reject(
+          new ApiClientError(
+            xhr.status >= 500
+              ? `Server error (${xhr.status}) during OCR scan. Please retry in a moment.`
+              : 'Invalid server response during OCR scan.',
+            { status: xhr.status, retryable: xhr.status >= 500 }
+          )
+        );
       }
     };
     xhr.onerror = () => {

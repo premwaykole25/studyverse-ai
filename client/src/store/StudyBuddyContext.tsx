@@ -165,13 +165,14 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const h = typeof window !== 'undefined' ? window.innerHeight : 800;
     const minX = w >= 1024 ? 276 : 20;
+    const safeRightMargin = w >= 640 ? 450 : 24;
     const x =
       settings.positionMode === 'left'
         ? minX
         : settings.positionMode === 'right'
-        ? Math.max(minX, w - spriteSize - 100)
-        : Math.max(minX, Math.min(w - spriteSize - 120, Math.round(w * 0.28)));
-    return { x, y: Math.max(84, h - spriteSize - 22) };
+        ? Math.max(minX, w - spriteSize - safeRightMargin)
+        : Math.max(minX, Math.min(w - spriteSize - safeRightMargin, Math.round(w * 0.28)));
+    return { x, y: Math.max(84, h - spriteSize - (w >= 640 ? 22 : 84)) };
   }, [settings.positionMode, spriteSize]);
 
   const [position, setPosition] = useState<BuddyPosition>(() => getInitialFloorPos());
@@ -318,8 +319,10 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const h = window.innerHeight;
     const minX = w >= 1024 ? 276 : 16;
     const targetX =
-      settings.positionMode === 'left' ? minX : Math.max(minX, w - spriteSize - 24);
-    const targetY = Math.max(84, h - spriteSize - 82);
+      settings.positionMode === 'left'
+        ? minX
+        : Math.max(minX, w - spriteSize - (w >= 640 ? 450 : 24));
+    const targetY = Math.max(84, h - spriteSize - 86);
     setPosition(clampPosition(targetX, targetY));
     setFacing(settings.positionMode === 'left' ? 'right' : 'left');
   }, [settings.positionMode, spriteSize, clampPosition]);
@@ -478,8 +481,8 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           const w = window.innerWidth;
           const h = window.innerHeight;
           const minX = w >= 1024 ? 276 : 16;
-          const maxX = Math.max(minX + 60, w - spriteSize - 110);
-          const floorY = Math.max(84, h - spriteSize - 22);
+          const maxX = Math.max(minX + 60, w - spriteSize - (w >= 640 ? 450 : 24));
+          const floorY = Math.max(84, h - spriteSize - (w >= 640 ? 22 : 84));
 
           let nextX = prev.x + (facing === 'right' ? stepPx : -stepPx);
           let nextFacing = facing;
