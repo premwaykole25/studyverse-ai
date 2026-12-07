@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
-import { config, getGeminiApiKey } from '../config.js';
+import { getGeminiApiKey, getGeminiModelCandidates } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { buildContextWindow, retrieveRelevantChunks } from '../utils/chunker.js';
 import { redactSecrets } from '../utils/redact.js';
@@ -35,11 +35,42 @@ function parseJsonSafe(rawText: string): unknown {
   }
 }
 
+function extractReadableErrorMessage(raw: string): string {
+  const safeMsg = redactSecrets(raw).trim();
+  const jsonStart = safeMsg.indexOf('{');
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(safeMsg.slice(jsonStart)) as {
+        error?: { message?: unknown };
+        message?: unknown;
+      };
+      const nestedMsg = parsed?.error?.message ?? parsed?.message;
+      if (typeof nestedMsg === 'string' && nestedMsg.trim()) {
+        return redactSecrets(nestedMsg.trim());
+      }
+    } catch {
+      // Fall back to sanitized raw string
+    }
+  }
+  return safeMsg.replace(/^got status:\s*\d+\s*\.?\s*/i, '').trim() || 'AI service error.';
+}
+
+function isModelFailoverError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /503|UNAVAILABLE|high demand|overloaded|model.*not found|not_found|404/i.test(msg);
+}
+
 function mapGeminiError(err: unknown): AppError {
   if (err instanceof AppError) return err;
-  const message = err instanceof Error ? err.message : 'AI service error';
-  const safeMsg = redactSecrets(message);
+  const rawMessage = err instanceof Error ? err.message : 'AI service error';
+  const safeMsg = redactSecrets(rawMessage);
 
+  if (/401|403|api_key_invalid|permission_denied|unauthenticated/i.test(safeMsg)) {
+    return new AppError(
+      'Administrator configuration error: The configured server GEMINI_API_KEY was rejected by Google Gemini.',
+      { statusCode: 503, code: 'INVALID_SERVER_API_KEY', retryable: false }
+    );
+  }
   if (/429|quota|rate limit|resource_exhausted/i.test(safeMsg)) {
     return new AppError('Gemini API rate limit or quota reached. Please wait a moment and retry.', {
       statusCode: 429,
@@ -47,10 +78,14 @@ function mapGeminiError(err: unknown): AppError {
       retryable: true,
     });
   }
-  if (/401|403|api_key_invalid|permission_denied|unauthenticated/i.test(safeMsg)) {
+  if (/503|UNAVAILABLE|high demand|overloaded/i.test(safeMsg)) {
     return new AppError(
-      'Administrator configuration error: The configured server GEMINI_API_KEY was rejected by Google Gemini.',
-      { statusCode: 503, code: 'INVALID_SERVER_API_KEY', retryable: false }
+      'Gemini AI is temporarily busy due to high demand across backup models. Please wait a moment and click Retry.',
+      {
+        statusCode: 503,
+        code: 'AI_SERVICE_BUSY',
+        retryable: true,
+      }
     );
   }
   if (/network|fetch|enotfound|econnrefused|timeout/i.test(safeMsg)) {
@@ -61,9 +96,47 @@ function mapGeminiError(err: unknown): AppError {
     });
   }
 
-  return new AppError(`AI generation failed: ${safeMsg}`, {
+  return new AppError(`AI generation failed: ${extractReadableErrorMessage(safeMsg)}`, {
     statusCode: 502,
     code: 'AI_GENERATION_FAILED',
+    retryable: true,
+  });
+}
+
+async function runWithModelFallback<T>(
+  operation: (model: string) => Promise<T>,
+  busyMessage = 'AI service is temporarily busy. Please retry.'
+): Promise<T> {
+  const models = getGeminiModelCandidates();
+  let lastErr: unknown;
+
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    const attemptsForModel = i === 0 ? 2 : 1;
+
+    for (let attempt = 1; attempt <= attemptsForModel; attempt++) {
+      try {
+        return await operation(model);
+      } catch (err) {
+        lastErr = err;
+        if (!isModelFailoverError(err)) {
+          throw mapGeminiError(err);
+        }
+        const hasMoreAttempts = attempt < attemptsForModel || i < models.length - 1;
+        if (hasMoreAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+        }
+      }
+    }
+  }
+
+  if (lastErr) {
+    throw mapGeminiError(lastErr);
+  }
+
+  throw new AppError(busyMessage, {
+    statusCode: 503,
+    code: 'AI_SERVICE_BUSY',
     retryable: true,
   });
 }
@@ -75,66 +148,49 @@ async function generateStructured<T>(options: {
   temperature?: number;
 }): Promise<T> {
   const ai = getClient();
-  const maxAttempts = 3;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const response = await ai.models.generateContent({
-        model: config.geminiModel,
-        contents: options.prompt,
-        config: {
-          systemInstruction: options.systemInstruction,
-          responseMimeType: 'application/json',
-          temperature: options.temperature ?? 0.3,
-        },
+  return runWithModelFallback(async (model) => {
+    const response = await ai.models.generateContent({
+      model,
+      contents: options.prompt,
+      config: {
+        systemInstruction: options.systemInstruction,
+        responseMimeType: 'application/json',
+        temperature: options.temperature ?? 0.3,
+      },
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new AppError('AI returned an empty response. Please retry.', {
+        statusCode: 502,
+        code: 'EMPTY_AI_RESPONSE',
+        retryable: true,
       });
-
-      const text = response.text;
-      if (!text) {
-        throw new AppError('AI returned an empty response. Please retry.', {
-          statusCode: 502,
-          code: 'EMPTY_AI_RESPONSE',
-          retryable: true,
-        });
-      }
-
-      let parsed: unknown;
-      try {
-        parsed = parseJsonSafe(text);
-      } catch {
-        throw new AppError('AI returned malformed structured output. Please retry.', {
-          statusCode: 502,
-          code: 'INVALID_AI_RESPONSE',
-          retryable: true,
-        });
-      }
-
-      const validated = options.schema.safeParse(parsed);
-      if (!validated.success) {
-        throw new AppError('AI response failed schema validation. Please retry.', {
-          statusCode: 502,
-          code: 'INVALID_AI_SCHEMA',
-          retryable: true,
-          details: validated.error.errors.slice(0, 4),
-        });
-      }
-
-      return validated.data;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      const isTransientDemand = /503|UNAVAILABLE|high demand/i.test(msg);
-      if (isTransientDemand && attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
-        continue;
-      }
-      throw mapGeminiError(err);
     }
-  }
 
-  throw new AppError('AI service is temporarily busy. Please retry.', {
-    statusCode: 503,
-    code: 'AI_BUSY',
-    retryable: true,
+    let parsed: unknown;
+    try {
+      parsed = parseJsonSafe(text);
+    } catch {
+      throw new AppError('AI returned malformed structured output. Please retry.', {
+        statusCode: 502,
+        code: 'INVALID_AI_RESPONSE',
+        retryable: true,
+      });
+    }
+
+    const validated = options.schema.safeParse(parsed);
+    if (!validated.success) {
+      throw new AppError('AI response failed schema validation. Please retry.', {
+        statusCode: 502,
+        code: 'INVALID_AI_SCHEMA',
+        retryable: true,
+        details: validated.error.errors.slice(0, 4),
+      });
+    }
+
+    return validated.data;
   });
 }
 
@@ -732,24 +788,22 @@ export async function extractHandwrittenNotes(params: {
 }) {
   const ai = getClient();
   const base64Data = params.imageBuffer.toString('base64');
-  const maxAttempts = 3;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const response = await ai.models.generateContent({
-        model: config.geminiModel,
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: params.mimeType,
-                  data: base64Data,
-                },
+  return runWithModelFallback(async (model) => {
+    const response = await ai.models.generateContent({
+      model,
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              inlineData: {
+                mimeType: params.mimeType,
+                data: base64Data,
               },
-              {
-                text: `Perform high-accuracy OCR on this photograph of handwritten study notes.
+            },
+            {
+              text: `Perform high-accuracy OCR on this photograph of handwritten study notes.
 ${params.titleHint ? `Suggested title hint: "${params.titleHint}"` : ''}
 
 Instructions:
@@ -764,51 +818,36 @@ Instructions:
   "structureSummary": "1 sentence describing what topics/diagrams/formulas were captured",
   "illegibleParts": ["Any unclear snippets or empty array"]
 }`,
-              },
-            ],
-          },
-        ],
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.15,
+            },
+          ],
         },
+      ],
+      config: {
+        responseMimeType: 'application/json',
+        temperature: 0.15,
+      },
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new AppError('OCR returned an empty response. Please retry.', {
+        statusCode: 502,
+        code: 'EMPTY_AI_RESPONSE',
+        retryable: true,
       });
-
-      const text = response.text;
-      if (!text) {
-        throw new AppError('OCR returned an empty response. Please retry.', {
-          statusCode: 502,
-          code: 'EMPTY_AI_RESPONSE',
-          retryable: true,
-        });
-      }
-
-      const parsed = parseJsonSafe(text);
-      const validated = HandwrittenOcrSchema.safeParse(parsed);
-      if (!validated.success) {
-        throw new AppError('OCR output failed schema validation. Please retry.', {
-          statusCode: 502,
-          code: 'INVALID_AI_SCHEMA',
-          retryable: true,
-        });
-      }
-      return validated.data;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      const isTransient = /503|UNAVAILABLE|high demand/i.test(msg);
-      if (isTransient && attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 1200 * attempt));
-        continue;
-      }
-      throw mapGeminiError(err);
     }
-  }
 
-  throw new AppError('OCR service is temporarily busy. Please retry.', {
-    statusCode: 503,
-    code: 'AI_BUSY',
-    retryable: true,
-  });
+    const parsed = parseJsonSafe(text);
+    const validated = HandwrittenOcrSchema.safeParse(parsed);
+    if (!validated.success) {
+      throw new AppError('OCR output failed schema validation. Please retry.', {
+        statusCode: 502,
+        code: 'INVALID_AI_SCHEMA',
+        retryable: true,
+      });
+    }
+    return validated.data;
+  }, 'OCR service is temporarily busy. Please retry.');
 }
 
 const PaperAnalysisSchema = z.object({

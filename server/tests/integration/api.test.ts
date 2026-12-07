@@ -394,4 +394,37 @@ describe('StudyVerse API integration', () => {
     expect(authRes.body.error.code).toBe('INVALID_SERVER_API_KEY');
     expect(authRes.body.error.message).not.toContain('AIzaSyDummy');
   });
+
+  it('fails over cleanly when primary Gemini model returns 503 UNAVAILABLE and hides raw JSON when all models are busy', async () => {
+    const busyError = new Error(
+      'got status: 503 . {"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}'
+    );
+    generateContentMock
+      .mockRejectedValueOnce(busyError)
+      .mockRejectedValueOnce(busyError)
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          cards: [{ front: 'What triggers fallback?', back: '503 high demand', topic: 'Reliability', difficulty: 'medium' }],
+        }),
+      });
+
+    const recoveredRes = await request(app).post('/api/ai/flashcards').send({
+      title: 'Resilience',
+      content: 'Distributed systems switch to healthy backup models whenever primary inference endpoints return 503 high demand.',
+      count: 4,
+    });
+    expect(recoveredRes.status).toBe(200);
+    expect(recoveredRes.body.data.cards[0].back).toBe('503 high demand');
+    expect(generateContentMock).toHaveBeenCalledTimes(3);
+    expect(generateContentMock.mock.calls[0][0].model).toBe('gemini-3.5-flash-lite');
+    expect(generateContentMock.mock.calls[2][0].model).not.toBe('gemini-3.5-flash-lite');
+
+    generateContentMock.mockReset();
+    generateContentMock.mockRejectedValue(busyError);
+    const allBusyRes = await request(app).post('/api/ai/buddy').send({ message: 'Still busy?' });
+    expect(allBusyRes.status).toBe(503);
+    expect(allBusyRes.body.error.code).toBe('AI_SERVICE_BUSY');
+    expect(allBusyRes.body.error.retryable).toBe(true);
+    expect(allBusyRes.body.error.message).not.toContain('{"error"');
+  });
 });
