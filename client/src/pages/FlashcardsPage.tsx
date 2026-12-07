@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -44,11 +44,13 @@ export const FlashcardsPage: React.FC = () => {
     return state.flashcardDecks.find((d) => d.materialId === activeMaterial.id) || null;
   }, [activeMaterial, state.flashcardDecks]);
 
-  useEffect(() => {
+  const [prevDeckId, setPrevDeckId] = useState<string | undefined>(activeDeck?.id);
+  if (activeDeck?.id !== prevDeckId) {
+    setPrevDeckId(activeDeck?.id);
     setCurrentIndex(0);
     setFlipped(false);
     setShuffleOrder(null);
-  }, [activeDeck?.id]);
+  }
 
   const cards = useMemo(() => {
     if (!activeDeck) return [];

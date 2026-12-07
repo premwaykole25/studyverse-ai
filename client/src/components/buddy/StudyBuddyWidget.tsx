@@ -707,10 +707,11 @@ export const StudyBuddyWidget: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                      <label htmlFor="buddy-char-size" className="mb-1 block text-[11px] font-semibold text-slate-500">
                         Character Size
                       </label>
                       <select
+                        id="buddy-char-size"
                         value={settings.size}
                         onChange={(e) => updateSettings({ size: e.target.value as BuddySize })}
                         className="sv-input min-h-[36px] py-1.5 text-xs"
@@ -722,10 +723,11 @@ export const StudyBuddyWidget: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                      <label htmlFor="buddy-move-speed" className="mb-1 block text-[11px] font-semibold text-slate-500">
                         Movement Speed
                       </label>
                       <select
+                        id="buddy-move-speed"
                         value={settings.speed}
                         onChange={(e) => updateSettings({ speed: e.target.value as BuddySpeed })}
                         className="sv-input min-h-[36px] py-1.5 text-xs"
@@ -738,9 +740,9 @@ export const StudyBuddyWidget: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                    <p className="mb-1 block text-[11px] font-semibold text-slate-500">
                       Character Position
-                    </label>
+                    </p>
                     <div className="grid grid-cols-3 gap-1.5">
                       {(['left', 'right', 'auto'] as BuddyPositionMode[]).map((pos) => (
                         <button

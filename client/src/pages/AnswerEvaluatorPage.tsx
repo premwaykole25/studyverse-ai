@@ -114,10 +114,11 @@ export const AnswerEvaluatorPage: React.FC = () => {
           <form onSubmit={handleEvaluate} className="sv-card space-y-4 p-5 lg:col-span-5">
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <label htmlFor="eval-question" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Exam Question *
                 </label>
                 <input
+                  id="eval-question"
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
@@ -126,10 +127,11 @@ export const AnswerEvaluatorPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <label htmlFor="eval-max-marks" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Max Marks
                 </label>
                 <select
+                  id="eval-max-marks"
                   value={maxMarks}
                   onChange={(e) => setMaxMarks(Number(e.target.value))}
                   className="sv-input"
@@ -144,12 +146,13 @@ export const AnswerEvaluatorPage: React.FC = () => {
 
             <div>
               <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
-                <label className="font-semibold text-slate-600 dark:text-slate-400">
+                <label htmlFor="eval-student-answer" className="font-semibold text-slate-600 dark:text-slate-400">
                   Your Written Answer *
                 </label>
                 <span>{wordCount} words</span>
               </div>
               <textarea
+                id="eval-student-answer"
                 rows={12}
                 value={studentAnswer}
                 onChange={(e) => setStudentAnswer(e.target.value)}

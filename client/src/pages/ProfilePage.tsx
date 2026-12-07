@@ -118,8 +118,9 @@ export const ProfilePage: React.FC = () => {
           <h3 className="text-base font-bold text-slate-900 dark:text-white">Edit Profile</h3>
           <form onSubmit={handleSave} className="space-y-3.5">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">Full Name</label>
+              <label htmlFor="profile-name" className="mb-1 block text-xs font-semibold text-slate-500">Full Name</label>
               <input
+                id="profile-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -127,8 +128,9 @@ export const ProfilePage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">Institution</label>
+              <label htmlFor="profile-institution" className="mb-1 block text-xs font-semibold text-slate-500">Institution</label>
               <input
+                id="profile-institution"
                 type="text"
                 value={institution}
                 onChange={(e) => setInstitution(e.target.value)}
@@ -136,10 +138,11 @@ export const ProfilePage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">
+              <label htmlFor="profile-goal" className="mb-1 block text-xs font-semibold text-slate-500">
                 Target Exam / Goal
               </label>
               <input
+                id="profile-goal"
                 type="text"
                 value={targetExam}
                 onChange={(e) => setTargetExam(e.target.value)}

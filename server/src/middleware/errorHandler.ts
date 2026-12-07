@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import { ZodError } from 'zod';
+import { redactSecrets } from '../utils/redact.js';
 
 export class AppError extends Error {
   statusCode: number;
@@ -74,7 +75,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 
   const rawMessage = err instanceof Error ? err.message : 'An unexpected server error occurred.';
   // Scrub any accidental key-like patterns from error messages
-  const safeMessage = rawMessage.replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED]');
+  const safeMessage = redactSecrets(rawMessage);
 
   res.status(500).json({
     error: {

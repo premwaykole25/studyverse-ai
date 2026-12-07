@@ -45,6 +45,9 @@ server/uploads/
 server/data/
 tmp/
 .vercel/
+coverage/
+playwright-report/
+test-results/
 
 .vercel
 .env*

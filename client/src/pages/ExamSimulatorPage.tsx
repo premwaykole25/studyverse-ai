@@ -114,15 +114,17 @@ export const ExamSimulatorPage: React.FC = () => {
   // Countdown timer
   useEffect(() => {
     if (questions.length === 0 || submittedAttempt) return;
-    if (secondsLeft <= 0) {
-      submitExam();
-      return;
-    }
     const id = setInterval(() => {
-      setSecondsLeft((s) => s - 1);
+      setSecondsLeft((s) => {
+        if (s <= 1) {
+          queueMicrotask(() => submitExam());
+          return 0;
+        }
+        return s - 1;
+      });
     }, 1000);
     return () => clearInterval(id);
-  }, [questions.length, secondsLeft, submittedAttempt, submitExam]);
+  }, [questions.length, submittedAttempt, submitExam]);
 
   const startMockExam = async () => {
     if (!activeMaterial) return;
@@ -193,8 +195,9 @@ export const ExamSimulatorPage: React.FC = () => {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-navy-900">
           <div className="grid gap-4 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">Questions</label>
+              <label htmlFor="exam-question-count" className="mb-1 block text-xs font-semibold text-slate-500">Questions</label>
               <select
+                id="exam-question-count"
                 value={questionCount}
                 onChange={(e) => setQuestionCount(Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-950"
@@ -206,10 +209,11 @@ export const ExamSimulatorPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">
+              <label htmlFor="exam-duration" className="mb-1 block text-xs font-semibold text-slate-500">
                 Duration (Minutes)
               </label>
               <select
+                id="exam-duration"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-950"
@@ -222,8 +226,9 @@ export const ExamSimulatorPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-500">Difficulty</label>
+              <label htmlFor="exam-difficulty" className="mb-1 block text-xs font-semibold text-slate-500">Difficulty</label>
               <select
+                id="exam-difficulty"
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-950"

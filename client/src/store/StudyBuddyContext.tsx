@@ -157,7 +157,11 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
   const [isTypingNearby, setIsTypingNearby] = useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 400, y: 300 });
-  const [osReducedMotion, setOsReducedMotion] = useState(false);
+  const [osReducedMotion, setOsReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
 
   const spriteSize = getBuddyPixelSize(settings.size);
 
@@ -179,8 +183,14 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const reactionTimeoutRef = useRef<number | null>(null);
   const bubbleTimeoutRef = useRef<number | null>(null);
-  const lastInteractionRef = useRef<number>(Date.now());
-  const reactionLockUntilRef = useRef<number>(Date.now() + 3800);
+  const lastInteractionRef = useRef<number>(0);
+  const reactionLockUntilRef = useRef<number>(0);
+
+  useEffect(() => {
+    const now = Date.now();
+    lastInteractionRef.current = now;
+    reactionLockUntilRef.current = now + 3800;
+  }, []);
 
   // Persist buddy preferences
   useEffect(() => {
@@ -194,7 +204,6 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // OS reduced motion listener
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setOsReducedMotion(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setOsReducedMotion(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
@@ -310,21 +319,21 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Reposition when user switches Left / Right / Auto in settings
   useEffect(() => {
-    if (settings.positionMode === 'auto') {
+    const id = window.setTimeout(() => {
       setIsPinnedByDrag(false);
-      return;
-    }
-    setIsPinnedByDrag(false);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const minX = w >= 1024 ? 276 : 16;
-    const targetX =
-      settings.positionMode === 'left'
-        ? minX
-        : Math.max(minX, w - spriteSize - (w >= 640 ? 450 : 24));
-    const targetY = Math.max(84, h - spriteSize - 86);
-    setPosition(clampPosition(targetX, targetY));
-    setFacing(settings.positionMode === 'left' ? 'right' : 'left');
+      if (settings.positionMode === 'auto') return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const minX = w >= 1024 ? 276 : 16;
+      const targetX =
+        settings.positionMode === 'left'
+          ? minX
+          : Math.max(minX, w - spriteSize - (w >= 640 ? 450 : 24));
+      const targetY = Math.max(84, h - spriteSize - 86);
+      setPosition(clampPosition(targetX, targetY));
+      setFacing(settings.positionMode === 'left' ? 'right' : 'left');
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [settings.positionMode, spriteSize, clampPosition]);
 
   // Smart Reactions from Global Event Bus (Quizzes, Notes, Chapters, Welcome)
@@ -377,11 +386,15 @@ export const StudyBuddyProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // React to Pomodoro & Focus Music state transitions automatically
   useEffect(() => {
-    if (pomodoroRunning && pomodoroMode === 'focus') {
-      setManualAnimation('reading', 'Headphones on — deep focus mode!', 4500);
-    } else if (pomodoroRunning && pomodoroMode === 'break') {
-      setManualAnimation('sitting', 'Break time! Take a breather.', 4500);
-    }
+    if (!pomodoroRunning) return;
+    const id = window.setTimeout(() => {
+      if (pomodoroMode === 'focus') {
+        setManualAnimation('reading', 'Headphones on — deep focus mode!', 4500);
+      } else if (pomodoroMode === 'break') {
+        setManualAnimation('sitting', 'Break time! Take a breather.', 4500);
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [pomodoroRunning, pomodoroMode, setManualAnimation]);
 
   // Find a safe heading or card edge to sit on in Auto mode

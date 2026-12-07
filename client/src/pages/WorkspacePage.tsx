@@ -311,6 +311,15 @@ export const WorkspacePage: React.FC = () => {
         {tab === 'file' && (
           <div>
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Upload study document"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragging(true);
@@ -376,10 +385,11 @@ export const WorkspacePage: React.FC = () => {
           <form onSubmit={handlePasteSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="ws-paste-title" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Document / Chapter Title *
                 </label>
                 <input
+                  id="ws-paste-title"
                   type="text"
                   value={pasteTitle}
                   onChange={(e) => setPasteTitle(e.target.value)}
@@ -388,10 +398,11 @@ export const WorkspacePage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="ws-paste-subject" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Subject (Optional)
                 </label>
                 <input
+                  id="ws-paste-subject"
                   type="text"
                   value={pasteSubject}
                   onChange={(e) => setPasteSubject(e.target.value)}
@@ -401,10 +412,11 @@ export const WorkspacePage: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="ws-paste-text" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Study Text / Transcript Content *
               </label>
               <textarea
+                id="ws-paste-text"
                 rows={7}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
@@ -504,7 +516,16 @@ export const WorkspacePage: React.FC = () => {
                 return (
                   <div
                     key={m.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isActive}
                     onClick={() => setActiveMaterialId(m.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveMaterialId(m.id);
+                      }
+                    }}
                     className={`cursor-pointer rounded-2xl border p-4 transition ${
                       isActive
                         ? 'border-brand-500 bg-brand-50/40 shadow-soft dark:border-brand-500 dark:bg-brand-950/30'

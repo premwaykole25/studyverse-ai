@@ -124,10 +124,11 @@ export const HandwrittenScannerPage: React.FC = () => {
         {/* Upload & Image Preview */}
         <div className="sv-card space-y-4 p-5 lg:col-span-5">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="ocr-title-hint" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Topic / Chapter Hint (Optional)
             </label>
             <input
+              id="ocr-title-hint"
               type="text"
               value={titleHint}
               onChange={(e) => setTitleHint(e.target.value)}
@@ -137,6 +138,15 @@ export const HandwrittenScannerPage: React.FC = () => {
           </div>
 
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Upload handwritten note photo"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileRef.current?.click();
+              }
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
@@ -256,10 +266,11 @@ export const HandwrittenScannerPage: React.FC = () => {
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <label htmlFor="ocr-material-title" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Material Title
                 </label>
                 <input
+                  id="ocr-material-title"
                   type="text"
                   value={scanResult.title}
                   onChange={(e) =>
@@ -270,10 +281,11 @@ export const HandwrittenScannerPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <label htmlFor="ocr-extracted-text" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Extracted Text (Editable before saving)
                 </label>
                 <textarea
+                  id="ocr-extracted-text"
                   rows={12}
                   value={scanResult.extractedText}
                   onChange={(e) =>

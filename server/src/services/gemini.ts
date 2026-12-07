@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { config, getGeminiApiKey } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { buildContextWindow, retrieveRelevantChunks } from '../utils/chunker.js';
+import { redactSecrets } from '../utils/redact.js';
 
 function getClient(): GoogleGenAI {
   const apiKey = getGeminiApiKey();
@@ -37,7 +38,7 @@ function parseJsonSafe(rawText: string): unknown {
 function mapGeminiError(err: unknown): AppError {
   if (err instanceof AppError) return err;
   const message = err instanceof Error ? err.message : 'AI service error';
-  const safeMsg = message.replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED]');
+  const safeMsg = redactSecrets(message);
 
   if (/429|quota|rate limit|resource_exhausted/i.test(safeMsg)) {
     return new AppError('Gemini API rate limit or quota reached. Please wait a moment and retry.', {

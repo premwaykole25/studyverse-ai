@@ -109,9 +109,11 @@ export const AuthPage: React.FC = () => {
           </div>
 
           <div className="sv-card p-6 shadow-elevated sm:p-8">
-            <div className="mb-6 flex rounded-xl bg-slate-100 p-1 dark:bg-navy-950">
+            <div className="mb-6 flex rounded-xl bg-slate-100 p-1 dark:bg-navy-950" role="tablist" aria-label="Authentication mode">
               <button
                 type="button"
+                role="tab"
+                aria-selected={mode === 'signup'}
                 onClick={() => {
                   setMode('signup');
                   setError('');
@@ -126,6 +128,8 @@ export const AuthPage: React.FC = () => {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={mode === 'signin'}
                 onClick={() => {
                   setMode('signin');
                   setError('');
@@ -151,6 +155,7 @@ export const AuthPage: React.FC = () => {
 
             {error && (
               <div
+                id="auth-form-error"
                 role="alert"
                 className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
               >
@@ -177,6 +182,10 @@ export const AuthPage: React.FC = () => {
                         id="auth-name"
                         type="text"
                         autoComplete="name"
+                        required
+                        aria-required="true"
+                        aria-invalid={Boolean(error)}
+                        aria-describedby={error ? 'auth-form-error' : undefined}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Enter your full name"
@@ -251,6 +260,10 @@ export const AuthPage: React.FC = () => {
                     id="auth-email"
                     type="email"
                     autoComplete="email"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'auth-form-error' : undefined}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -275,6 +288,10 @@ export const AuthPage: React.FC = () => {
                     id="auth-password"
                     type="password"
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? 'auth-form-error' : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"

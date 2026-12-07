@@ -416,7 +416,10 @@ export const FloatingFocusPlayer: React.FC = () => {
                 </div>
 
                 {/* Auto Music Toggle */}
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-navy-950">
+                <label
+                  htmlFor="pomodoro-auto-music"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-navy-950"
+                >
                   <div>
                     <p className="font-semibold text-slate-800 dark:text-slate-200">
                       Auto-sync music with Pomodoro
@@ -426,7 +429,9 @@ export const FloatingFocusPlayer: React.FC = () => {
                     </p>
                   </div>
                   <input
+                    id="pomodoro-auto-music"
                     type="checkbox"
+                    aria-label="Auto-sync music with Pomodoro"
                     checked={autoMusicWithPomodoro}
                     onChange={(e) => setAutoMusicWithPomodoro(e.target.checked)}
                     className="h-4 w-4 rounded accent-brand-600"

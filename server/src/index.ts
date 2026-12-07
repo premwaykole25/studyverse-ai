@@ -18,6 +18,8 @@ app.set('trust proxy', 1);
 app.use(
   helmet({
     contentSecurityPolicy: false,
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
 
@@ -25,27 +27,27 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (config.nodeEnv === 'development') return callback(null, true);
+      if (config.nodeEnv === 'development' || config.nodeEnv === 'test') {
+        return callback(null, true);
+      }
 
       const allowedOrigins = (process.env.CLIENT_ORIGIN || '')
         .split(',')
         .map((item) => item.trim())
         .filter(Boolean);
 
-      if (process.env.RAILWAY_PUBLIC_DOMAIN) {
-        allowedOrigins.push(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
-      }
-      if (process.env.VERCEL_URL) {
-        allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
-      }
-      if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-        allowedOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+      for (const hostEnv of [
+        process.env.RAILWAY_PUBLIC_DOMAIN,
+        process.env.VERCEL_URL,
+        process.env.VERCEL_BRANCH_URL,
+        process.env.VERCEL_PROJECT_PRODUCTION_URL,
+      ]) {
+        if (hostEnv) allowedOrigins.push(`https://${hostEnv}`);
       }
 
       if (
         allowedOrigins.includes(origin) ||
-        origin.endsWith('.up.railway.app') ||
-        origin.endsWith('.vercel.app') ||
+        /^https:\/\/studyverse[a-z0-9-]*\.(vercel\.app|up\.railway\.app)$/.test(origin) ||
         origin === config.clientOrigin
       ) {
         return callback(null, true);
@@ -74,6 +76,16 @@ app.use('/api/materials', materialsRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/rooms', roomsRouter);
 
+app.use('/api/*', (req, res) => {
+  res.status(404).json({
+    error: {
+      code: 'NOT_FOUND',
+      message: `API route ${req.method} ${req.originalUrl} does not exist.`,
+      retryable: false,
+    },
+  });
+});
+
 // Serve built client in standalone production (Railway / local build)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, '../../client/dist');
@@ -87,7 +99,7 @@ if (!process.env.VERCEL && fs.existsSync(clientDist)) {
 
 app.use(errorHandler);
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && !process.env.VITEST && config.nodeEnv !== 'test') {
   app.listen(config.port, '0.0.0.0', () => {
     console.log(`StudyVerse AI server listening on http://0.0.0.0:${config.port}`);
     console.log(`Gemini AI status: ${isAiConfigured() ? 'configured' : 'NOT configured (set GEMINI_API_KEY in environment)'}`);

@@ -142,10 +142,11 @@ export const StudyPlannerPage: React.FC = () => {
       >
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="planner-exam-date" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Target Exam Date
             </label>
             <input
+              id="planner-exam-date"
               type="date"
               value={examDate}
               onChange={(e) => setExamDate(e.target.value)}
@@ -153,10 +154,11 @@ export const StudyPlannerPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="planner-daily-hours" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Available Study Hours / Day
             </label>
             <input
+              id="planner-daily-hours"
               type="number"
               min={0.5}
               max={16}
@@ -167,10 +169,11 @@ export const StudyPlannerPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="planner-focus-note" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Focus Note (Optional)
             </label>
             <input
+              id="planner-focus-note"
               type="text"
               value={goalNote}
               onChange={(e) => setGoalNote(e.target.value)}

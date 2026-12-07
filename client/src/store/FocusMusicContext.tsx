@@ -302,33 +302,35 @@ export const FocusMusicProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // Pomodoro countdown effect
   useEffect(() => {
     if (!pomodoroRunning) return;
-    if (pomodoroSecondsLeft <= 0) {
-      playGentleChime();
-      if (pomodoroMode === 'focus') {
-        setCompletedPomodoros((c) => c + 1);
-        setPomodoroMode('break');
-        setPomodoroSecondsLeft(BREAK_DURATION_SEC);
-        setPomodoroRunning(false);
-        setPomodoroNotice('25-minute Focus session complete! Time for a 5-minute break.');
-        if (autoMusicWithPomodoro && isPlaying) {
-          stopPlayback();
-        }
-      } else {
-        setPomodoroMode('focus');
-        setPomodoroSecondsLeft(FOCUS_DURATION_SEC);
-        setPomodoroRunning(false);
-        setPomodoroNotice('5-minute Break finished! Ready for your next 25-minute Focus block.');
-      }
-      return;
-    }
-
     const timer = setInterval(() => {
-      setPomodoroSecondsLeft((s) => s - 1);
+      setPomodoroSecondsLeft((s) => {
+        if (s <= 1) {
+          queueMicrotask(() => {
+            playGentleChime();
+            if (pomodoroMode === 'focus') {
+              setCompletedPomodoros((c) => c + 1);
+              setPomodoroMode('break');
+              setPomodoroSecondsLeft(BREAK_DURATION_SEC);
+              setPomodoroRunning(false);
+              setPomodoroNotice('25-minute Focus session complete! Time for a 5-minute break.');
+              if (autoMusicWithPomodoro && isPlaying) {
+                stopPlayback();
+              }
+            } else {
+              setPomodoroMode('focus');
+              setPomodoroSecondsLeft(FOCUS_DURATION_SEC);
+              setPomodoroRunning(false);
+              setPomodoroNotice('5-minute Break finished! Ready for your next 25-minute Focus block.');
+            }
+          });
+          return 0;
+        }
+        return s - 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
   }, [
     pomodoroRunning,
-    pomodoroSecondsLeft,
     pomodoroMode,
     autoMusicWithPomodoro,
     isPlaying,

@@ -191,10 +191,11 @@ export const QuizPage: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-navy-900">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="quiz-difficulty" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Difficulty
             </label>
             <select
+              id="quiz-difficulty"
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-950"
@@ -206,10 +207,11 @@ export const QuizPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="quiz-count" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Questions
             </label>
             <select
+              id="quiz-count"
               value={count}
               onChange={(e) => setCount(Number(e.target.value))}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-950"
@@ -222,10 +224,11 @@ export const QuizPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="quiz-type" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Question Type
             </label>
             <select
+              id="quiz-type"
               value={questionType}
               onChange={(e) =>
                 setQuestionType(
@@ -242,10 +245,11 @@ export const QuizPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="quiz-topic" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Topic Focus (Optional)
             </label>
             <input
+              id="quiz-topic"
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}

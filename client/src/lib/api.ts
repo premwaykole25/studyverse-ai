@@ -39,6 +39,13 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 413 && !payload?.error?.message) {
+      throw new ApiClientError('Request payload exceeds the 4.5 MB limit on this host.', {
+        code: 'PAYLOAD_TOO_LARGE',
+        status: 413,
+        retryable: false,
+      });
+    }
     const errObj = payload?.error;
     throw new ApiClientError(
       errObj?.message || `Request failed with status ${res.status}`,
@@ -51,6 +58,77 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   return payload as T;
+}
+
+function uploadFormDataWithProgress<T>(options: {
+  url: string;
+  formData: FormData;
+  defaultErrorCode: string;
+  defaultErrorMessage: string;
+  payloadTooLargeMessage: string;
+  actionLabel: string;
+  networkErrorMessage: string;
+  onProgress?: (percent: number) => void;
+}): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', options.url);
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && options.onProgress) {
+        options.onProgress(Math.round((evt.loaded / evt.total) * 85));
+      }
+    };
+
+    xhr.onload = () => {
+      if (options.onProgress) options.onProgress(100);
+      try {
+        const parsed = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(parsed as T);
+        } else {
+          reject(
+            new ApiClientError(parsed?.error?.message || options.defaultErrorMessage, {
+              code: parsed?.error?.code || options.defaultErrorCode,
+              status: xhr.status,
+              retryable: Boolean(parsed?.error?.retryable),
+            })
+          );
+        }
+      } catch {
+        if (xhr.status === 413) {
+          reject(
+            new ApiClientError(options.payloadTooLargeMessage, {
+              code: 'PAYLOAD_TOO_LARGE',
+              status: 413,
+              retryable: false,
+            })
+          );
+          return;
+        }
+        reject(
+          new ApiClientError(
+            xhr.status >= 500
+              ? `Server error (${xhr.status}) during ${options.actionLabel}. Please retry in a moment.`
+              : `Invalid server response during ${options.actionLabel}.`,
+            { status: xhr.status, retryable: xhr.status >= 500 }
+          )
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new ApiClientError(options.networkErrorMessage, {
+          code: 'NETWORK_ERROR',
+          status: 0,
+          retryable: true,
+        })
+      );
+    };
+
+    xhr.send(options.formData);
+  });
 }
 
 export async function checkServerHealth(): Promise<{
@@ -79,65 +157,18 @@ export function uploadMaterialFile(
     fileSize: number;
   };
 }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/materials/upload');
-
-    xhr.upload.onprogress = (evt) => {
-      if (evt.lengthComputable && onProgress) {
-        onProgress(Math.round((evt.loaded / evt.total) * 85));
-      }
-    };
-
-    xhr.onload = () => {
-      if (onProgress) onProgress(100);
-      try {
-        const parsed = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(parsed);
-        } else {
-          reject(
-            new ApiClientError(parsed?.error?.message || 'File upload failed', {
-              code: parsed?.error?.code || 'UPLOAD_FAILED',
-              status: xhr.status,
-              retryable: Boolean(parsed?.error?.retryable),
-            })
-          );
-        }
-      } catch {
-        if (xhr.status === 413) {
-          reject(
-            new ApiClientError(
-              'File exceeds the 4.5 MB upload limit on this host. Please compress the file or use Paste Text.',
-              { code: 'PAYLOAD_TOO_LARGE', status: 413, retryable: false }
-            )
-          );
-          return;
-        }
-        reject(
-          new ApiClientError(
-            xhr.status >= 500
-              ? `Server error (${xhr.status}) while processing upload. Please retry in a moment.`
-              : 'Invalid server response during upload.',
-            { status: xhr.status, retryable: xhr.status >= 500 }
-          )
-        );
-      }
-    };
-
-    xhr.onerror = () => {
-      reject(
-        new ApiClientError('Network error while uploading file to backend.', {
-          code: 'NETWORK_ERROR',
-          status: 0,
-          retryable: true,
-        })
-      );
-    };
-
-    const formData = new FormData();
-    formData.append('file', file);
-    xhr.send(formData);
+  const formData = new FormData();
+  formData.append('file', file);
+  return uploadFormDataWithProgress({
+    url: '/api/materials/upload',
+    formData,
+    defaultErrorCode: 'UPLOAD_FAILED',
+    defaultErrorMessage: 'File upload failed',
+    payloadTooLargeMessage:
+      'File exceeds the 4.5 MB upload limit on this host. Please compress the file or use Paste Text.',
+    actionLabel: 'upload',
+    networkErrorMessage: 'Network error while uploading file to backend.',
+    onProgress,
   });
 }
 
@@ -424,56 +455,18 @@ export function scanHandwrittenImageApi(
     fileSize: number;
   };
 }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/materials/ocr-image');
-    xhr.onload = () => {
-      try {
-        const parsed = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(parsed);
-        } else {
-          reject(
-            new ApiClientError(parsed?.error?.message || 'OCR scan failed', {
-              code: parsed?.error?.code || 'OCR_FAILED',
-              status: xhr.status,
-              retryable: Boolean(parsed?.error?.retryable),
-            })
-          );
-        }
-      } catch {
-        if (xhr.status === 413) {
-          reject(
-            new ApiClientError(
-              'Image exceeds the 4.5 MB upload limit on this host. Please resize/compress the photo and try again.',
-              { code: 'PAYLOAD_TOO_LARGE', status: 413, retryable: false }
-            )
-          );
-          return;
-        }
-        reject(
-          new ApiClientError(
-            xhr.status >= 500
-              ? `Server error (${xhr.status}) during OCR scan. Please retry in a moment.`
-              : 'Invalid server response during OCR scan.',
-            { status: xhr.status, retryable: xhr.status >= 500 }
-          )
-        );
-      }
-    };
-    xhr.onerror = () => {
-      reject(
-        new ApiClientError('Network error while scanning handwritten image.', {
-          code: 'NETWORK_ERROR',
-          status: 0,
-          retryable: true,
-        })
-      );
-    };
-    const form = new FormData();
-    form.append('image', imageFile);
-    if (titleHint?.trim()) form.append('titleHint', titleHint.trim());
-    xhr.send(form);
+  const formData = new FormData();
+  formData.append('image', imageFile);
+  if (titleHint?.trim()) formData.append('titleHint', titleHint.trim());
+  return uploadFormDataWithProgress({
+    url: '/api/materials/ocr-image',
+    formData,
+    defaultErrorCode: 'OCR_FAILED',
+    defaultErrorMessage: 'OCR scan failed',
+    payloadTooLargeMessage:
+      'Image exceeds the 4.5 MB upload limit on this host. Please resize/compress the photo and try again.',
+    actionLabel: 'OCR scan',
+    networkErrorMessage: 'Network error while scanning handwritten image.',
   });
 }
 

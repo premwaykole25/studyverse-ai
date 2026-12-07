@@ -12,9 +12,21 @@
     "build": "npm --prefix server run build && npm --prefix client run build",
     "build:production": "npm --prefix server ci --include=dev && npm --prefix client ci --include=dev && npm --prefix server run build && npm --prefix client run build",
     "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "lint": "eslint .",
+    "test": "npm --prefix server run test && npm --prefix client run test",
+    "test:unit": "npm --prefix server run test -- tests/unit && npm --prefix client run test",
+    "test:integration": "npm --prefix server run test -- tests/integration",
+    "test:coverage": "npm --prefix server run test:coverage && npm --prefix client run test:coverage",
+    "test:e2e": "playwright test",
     "start": "npm --prefix server run start"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript-eslint": "^8.74.0"
   }
 }

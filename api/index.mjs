@@ -1,3 +1,4 @@
+import { URL } from 'url';
 import app from '../server/dist/index.js';
 
 export default function handler(req, res) {

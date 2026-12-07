@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { uploadRateLimiter } from '../middleware/rateLimiter.js';
-import { extractFromUploadedFile, extractYouTubeTranscript } from '../services/extractors.js';
+import {
+  extractFromUploadedFile,
+  extractYouTubeTranscript,
+  hasValidImageSignature,
+} from '../services/extractors.js';
 import { extractHandwrittenNotes } from '../services/gemini.js';
 
 const router = Router();
@@ -110,6 +114,13 @@ router.post('/ocr-image', upload.single('image'), async (req, res, next) => {
       throw new AppError('Unsupported image format. Please upload JPG, PNG, or WebP.', {
         statusCode: 400,
         code: 'UNSUPPORTED_IMAGE',
+      });
+    }
+
+    if (!hasValidImageSignature(req.file.buffer, req.file.mimetype)) {
+      throw new AppError('Image file content does not match its declared JPG, PNG, or WebP format.', {
+        statusCode: 400,
+        code: 'INVALID_FILE_SIGNATURE',
       });
     }
 

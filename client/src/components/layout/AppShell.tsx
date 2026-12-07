@@ -93,6 +93,140 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+interface SidebarNavContentProps {
+  collapsed: boolean;
+  setCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
+  setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  levelInfo: ReturnType<typeof calculateLevel>;
+  xp: number;
+  streakDays: number;
+  isMobile?: boolean;
+}
+
+const SidebarNavContent: React.FC<SidebarNavContentProps> = ({
+  collapsed,
+  setCollapsed,
+  setMobileOpen,
+  levelInfo,
+  xp,
+  streakDays,
+  isMobile = false,
+}) => (
+  <div className="flex h-full flex-col justify-between">
+    <div>
+      <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800/80">
+        <Link to="/dashboard" className="flex items-center">
+          <BrandLogo compact={collapsed && !isMobile} />
+        </Link>
+        {!isMobile && (
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        )}
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      <nav className="space-y-4 p-3" aria-label="Primary Sidebar Navigation">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.heading}>
+            {(!collapsed || isMobile) && (
+              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                {group.heading}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    title={collapsed && !isMobile ? item.label : undefined}
+                    className={({ isActive }) =>
+                      `group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
+                        isActive
+                          ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-soft'
+                          : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
+                      } ${collapsed && !isMobile ? 'justify-center px-2' : ''}`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          {(!collapsed || isMobile) && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </span>
+                        {(!collapsed || isMobile) && item.badge && (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+    </div>
+
+    {(!collapsed || isMobile) && (
+      <div className="m-3 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-3.5 dark:border-slate-800 dark:bg-navy-950/70">
+        <div className="flex items-center justify-between text-xs font-semibold">
+          <span className="flex items-center gap-1.5 text-brand-600 dark:text-brand-400">
+            <GraduationCap className="h-4 w-4" />
+            Lv.{levelInfo.level} {levelInfo.title}
+          </span>
+          <span className="text-slate-500 dark:text-slate-400">{xp} XP</span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-brand-600 to-violet-500 transition-all"
+            style={{ width: `${levelInfo.progressPercent}%` }}
+          />
+        </div>
+        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="flex items-center gap-1">
+            <Flame className="h-3.5 w-3.5 text-orange-500" />
+            {streakDays}d streak
+          </span>
+          <Link to="/profile" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
+            View badges
+          </Link>
+        </div>
+      </div>
+    )}
+  </div>
+);
+
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     state,
@@ -118,11 +252,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const levelInfo = calculateLevel(state.profile.xp);
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
-  useEffect(() => {
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
     setMobileOpen(false);
     setNotifOpen(false);
     setProfileMenuOpen(false);
-  }, [location.pathname]);
+  }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -203,122 +339,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     return results.slice(0, 10);
   }, [searchQuery, state.materials, state.notes, state.flashcardDecks, state.quizAttempts]);
 
-  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex h-full flex-col justify-between">
-      <div>
-        <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800/80">
-          <Link to="/dashboard" className="flex items-center">
-            <BrandLogo compact={collapsed && !isMobile} />
-          </Link>
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
-            </button>
-          )}
-          {isMobile && (
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close navigation"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          )}
-        </div>
-
-        <nav className="space-y-4 p-3" aria-label="Primary Sidebar Navigation">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.heading}>
-              {(!collapsed || isMobile) && (
-                <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                  {group.heading}
-                </p>
-              )}
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      title={collapsed && !isMobile ? item.label : undefined}
-                      className={({ isActive }) =>
-                        `group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
-                          isActive
-                            ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-soft'
-                            : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
-                        } ${collapsed && !isMobile ? 'justify-center px-2' : ''}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <Icon className="h-4 w-4 shrink-0" />
-                            {(!collapsed || isMobile) && (
-                              <span className="truncate">{item.label}</span>
-                            )}
-                          </span>
-                          {(!collapsed || isMobile) && item.badge && (
-                            <span
-                              className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                                isActive
-                                  ? 'bg-white/20 text-white'
-                                  : 'bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300'
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-      </div>
-
-      {(!collapsed || isMobile) && (
-        <div className="m-3 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-3.5 dark:border-slate-800 dark:bg-navy-950/70">
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-brand-600 dark:text-brand-400">
-              <GraduationCap className="h-4 w-4" />
-              Lv.{levelInfo.level} {levelInfo.title}
-            </span>
-            <span className="text-slate-500 dark:text-slate-400">{state.profile.xp} XP</span>
-          </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-brand-600 to-violet-500 transition-all"
-              style={{ width: `${levelInfo.progressPercent}%` }}
-            />
-          </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span className="flex items-center gap-1">
-              <Flame className="h-3.5 w-3.5 text-orange-500" />
-              {state.profile.streakDays}d streak
-            </span>
-            <Link to="/profile" className="font-medium text-brand-600 hover:underline dark:text-brand-400">
-              View badges
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <div className="flex min-h-screen bg-slate-50 dark:bg-navy-950">
       <a
@@ -334,7 +354,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         }`}
       >
         <div className="sticky top-0 h-screen overflow-y-auto">
-          <SidebarContent />
+          <SidebarNavContent
+            collapsed={collapsed}
+            setCollapsed={setCollapsed}
+            setMobileOpen={setMobileOpen}
+            levelInfo={levelInfo}
+            xp={state.profile.xp}
+            streakDays={state.profile.streakDays}
+          />
         </div>
       </aside>
 
@@ -342,11 +369,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {mobileOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
           <div
+            role="presentation"
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-10 h-full w-72 overflow-y-auto border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-navy-900">
-            <SidebarContent isMobile />
+            <SidebarNavContent
+              isMobile
+              collapsed={collapsed}
+              setCollapsed={setCollapsed}
+              setMobileOpen={setMobileOpen}
+              levelInfo={levelInfo}
+              xp={state.profile.xp}
+              streakDays={state.profile.streakDays}
+            />
           </aside>
         </div>
       )}
@@ -360,6 +396,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
+              aria-expanded={mobileOpen}
               className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
             >
               <Menu className="h-5 w-5" />
@@ -441,6 +478,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   if (!notifOpen && unreadCount > 0) markNotificationsRead();
                 }}
                 aria-label="Notifications"
+                aria-expanded={notifOpen}
+                aria-haspopup="menu"
                 className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-navy-950 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <Bell className="h-4 w-4" />
@@ -480,6 +519,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen((o) => !o)}
+                aria-label="User profile menu"
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
                 className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1.5 pr-2.5 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-navy-950 dark:hover:bg-slate-800"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-brand-600 to-violet-600 text-xs font-bold text-white">
@@ -550,17 +592,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {searchOpen && (
         <div
           className="no-print fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-20 backdrop-blur-sm"
-          onClick={() => setSearchOpen(false)}
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSearchOpen(false);
+          }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search StudyVerse"
             className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-navy-900"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-              <Search className="h-4 w-4 text-slate-400" />
+              <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
               <input
                 autoFocus
                 type="text"
+                aria-label="Search uploaded materials, notes, flashcards, quizzes"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search uploaded materials, notes, flashcards, quizzes..."
@@ -634,7 +682,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       )}
 
       {/* Toast Notifications */}
-      <div className="no-print fixed right-4 top-20 z-50 flex max-w-sm flex-col gap-2">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="no-print fixed right-4 top-20 z-50 flex max-w-sm flex-col gap-2"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -662,6 +714,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <button
               type="button"
               onClick={() => dismissToast(t.id)}
+              aria-label="Dismiss notification"
               className="text-slate-400 hover:text-slate-600"
             >
               <X className="h-4 w-4" />

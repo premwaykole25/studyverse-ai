@@ -144,10 +144,11 @@ export const PaperAnalyzerPage: React.FC = () => {
       <form onSubmit={handleAnalyze} className="no-print sv-card space-y-4 p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="pa-exam-title" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Exam / Course Title *
             </label>
             <input
+              id="pa-exam-title"
               type="text"
               value={examTitle}
               onChange={(e) => setExamTitle(e.target.value)}
@@ -156,10 +157,11 @@ export const PaperAnalyzerPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="pa-syllabus-select" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Syllabus / Reference Material (Optional)
             </label>
             <select
+              id="pa-syllabus-select"
               value={selectedSyllabusId}
               onChange={(e) => setSelectedSyllabusId(e.target.value)}
               className="sv-input"
@@ -173,10 +175,11 @@ export const PaperAnalyzerPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="pa-practice-count" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Practice Questions to Generate
             </label>
             <select
+              id="pa-practice-count"
               value={practiceCount}
               onChange={(e) => setPracticeCount(Number(e.target.value))}
               className="sv-input"
@@ -190,7 +193,7 @@ export const PaperAnalyzerPage: React.FC = () => {
 
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="pa-papers-text" className="text-xs font-semibold text-slate-600 dark:text-slate-400">
               Previous Question Paper(s) Text *
             </label>
             <label className="sv-btn-secondary cursor-pointer">
@@ -213,6 +216,7 @@ export const PaperAnalyzerPage: React.FC = () => {
             </label>
           </div>
           <textarea
+            id="pa-papers-text"
             rows={6}
             value={papersText}
             onChange={(e) => setPapersText(e.target.value)}

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -89,12 +89,14 @@ export const DashboardPage: React.FC = () => {
       .slice(0, 4);
   }, [state.quizAttempts]);
 
+  const [nowMs] = useState(() => Date.now());
+
   const upcomingExams = useMemo(() => {
     return state.studyPlans.map((plan) => {
       const allTasks = plan.dailySchedule.flatMap((d) => d.tasks);
       const done = allTasks.filter((t) => t.completed).length;
       const daysLeft = Math.ceil(
-        (new Date(plan.examDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+        (new Date(plan.examDate).getTime() - nowMs) / (1000 * 60 * 60 * 24)
       );
       return {
         id: plan.id,
@@ -104,7 +106,7 @@ export const DashboardPage: React.FC = () => {
         progress: allTasks.length > 0 ? Math.round((done / allTasks.length) * 100) : 0,
       };
     });
-  }, [state.studyPlans]);
+  }, [state.studyPlans, nowMs]);
 
   const recommendation = useMemo(() => {
     if (state.materials.length === 0) {

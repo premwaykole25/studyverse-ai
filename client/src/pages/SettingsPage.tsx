@@ -53,10 +53,11 @@ export const SettingsPage: React.FC = () => {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="settings-theme" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Color Theme
             </label>
             <select
+              id="settings-theme"
               value={state.settings.theme}
               onChange={(e) =>
                 updateSettings({ theme: e.target.value as 'light' | 'dark' })
@@ -69,10 +70,11 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="settings-lang" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Default AI Tutor Language
             </label>
             <select
+              id="settings-lang"
               value={state.settings.defaultTutorLanguage}
               onChange={(e) =>
                 updateSettings({ defaultTutorLanguage: e.target.value as TutorLanguage })
@@ -86,10 +88,11 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label htmlFor="settings-goal" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-400">
               Daily Study Goal (Minutes)
             </label>
             <input
+              id="settings-goal"
               type="number"
               min={15}
               max={600}

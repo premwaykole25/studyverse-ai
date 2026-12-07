@@ -79,17 +79,28 @@ export const StudyRoomsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchDirectory();
-  }, [fetchDirectory]);
+    let mounted = true;
+    void listRoomsApi()
+      .then((res) => {
+        if (mounted) setRoomsList(res.rooms);
+      })
+      .catch(() => {
+        // silent directory refresh failure
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Live 4-second sync polling inside an active room
+  const activeRoomCode = activeRoom?.code;
   useEffect(() => {
-    if (!activeRoom) return;
+    if (!activeRoomCode) return;
     const id = setInterval(() => {
-      refreshActiveRoom(activeRoom.code);
+      refreshActiveRoom(activeRoomCode);
     }, 4000);
     return () => clearInterval(id);
-  }, [activeRoom?.code, refreshActiveRoom]);
+  }, [activeRoomCode, refreshActiveRoom]);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -25,7 +25,8 @@ export interface ExtractionResult {
 
 function cleanText(raw: string): string {
   return raw
-    .replace(/\u0000/g, '')
+    .split('\0')
+    .join('')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -180,16 +181,66 @@ async function extractPptx(buffer: Buffer, baseTitle: string): Promise<Extractio
   };
 }
 
+export function hasValidImageSignature(buffer: Buffer, mimeType: string): boolean {
+  if (!buffer || buffer.length < 12) return false;
+  if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (mimeType === 'image/webp') {
+    return (
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
+function hasPdfSignature(buffer: Buffer): boolean {
+  return buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+}
+
+function hasZipSignature(buffer: Buffer): boolean {
+  if (buffer.length < 4) return false;
+  const sig = buffer.subarray(0, 4);
+  return (
+    sig[0] === 0x50 &&
+    sig[1] === 0x4b &&
+    ((sig[2] === 0x03 && sig[3] === 0x04) || (sig[2] === 0x05 && sig[3] === 0x06))
+  );
+}
+
 export async function extractFromUploadedFile(
   file: Express.Multer.File
 ): Promise<ExtractionResult> {
+  if (!file.buffer || file.buffer.length === 0) {
+    throw new AppError('The uploaded file is empty.', {
+      statusCode: 400,
+      code: 'EMPTY_DOCUMENT',
+    });
+  }
+
   const ext = path.extname(file.originalname).toLowerCase();
   const baseTitle = path.basename(file.originalname, ext).replace(/[_-]+/g, ' ').trim() || 'Uploaded Material';
 
   switch (ext) {
     case '.pdf':
+      if (!hasPdfSignature(file.buffer)) {
+        throw new AppError('Invalid PDF file signature. Please upload a valid PDF document.', {
+          statusCode: 400,
+          code: 'INVALID_FILE_SIGNATURE',
+        });
+      }
       return extractPdf(file.buffer, baseTitle);
     case '.docx':
+      if (!hasZipSignature(file.buffer)) {
+        throw new AppError('Invalid DOCX archive signature. Please upload a valid .docx file.', {
+          statusCode: 400,
+          code: 'INVALID_FILE_SIGNATURE',
+        });
+      }
       return extractDocx(file.buffer, baseTitle);
     case '.doc': {
       const text = extractLegacyBinaryText(file.buffer);
@@ -208,6 +259,12 @@ export async function extractFromUploadedFile(
       };
     }
     case '.pptx':
+      if (!hasZipSignature(file.buffer)) {
+        throw new AppError('Invalid PPTX archive signature. Please upload a valid .pptx file.', {
+          statusCode: 400,
+          code: 'INVALID_FILE_SIGNATURE',
+        });
+      }
       return extractPptx(file.buffer, baseTitle);
     case '.ppt': {
       const text = extractLegacyBinaryText(file.buffer);
@@ -252,16 +309,22 @@ export async function extractFromUploadedFile(
 export function extractYouTubeVideoId(url: string): string | null {
   try {
     const parsed = new URL(url.trim());
-    if (parsed.hostname.includes('youtu.be')) {
-      const id = parsed.pathname.split('/').filter(Boolean)[0];
-      return id && id.length >= 6 ? id : null;
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
     }
-    if (parsed.hostname.includes('youtube.com')) {
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'youtu.be' || host === 'www.youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0];
+      return id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : null;
+    }
+    if (host === 'youtube.com' || host.endsWith('.youtube.com')) {
       const v = parsed.searchParams.get('v');
-      if (v) return v;
+      if (v && /^[A-Za-z0-9_-]{6,20}$/.test(v)) return v;
       const parts = parsed.pathname.split('/').filter(Boolean);
       const idx = parts.findIndex((p) => p === 'embed' || p === 'shorts' || p === 'live');
-      if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+      if (idx !== -1 && parts[idx + 1] && /^[A-Za-z0-9_-]{6,20}$/.test(parts[idx + 1])) {
+        return parts[idx + 1];
+      }
     }
     return null;
   } catch {

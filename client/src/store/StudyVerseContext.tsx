@@ -170,8 +170,12 @@ export const StudyVerseProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useEffect(() => {
     let active = true;
     (async () => {
-      const saved = await loadPersistedState();
-      if (active && saved) {
+      const [saved, health] = await Promise.all([
+        loadPersistedState(),
+        checkServerHealth().catch(() => null),
+      ]);
+      if (!active) return;
+      if (saved) {
         setState({
           ...createDefaultState(),
           ...saved,
@@ -179,13 +183,27 @@ export const StudyVerseProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           answerEvaluations: saved.answerEvaluations ?? [],
         });
       }
-      if (active) setHydrated(true);
+      if (health) {
+        setServerHealth({
+          checked: true,
+          reachable: true,
+          aiConfigured: health.aiConfigured,
+          model: health.model,
+        });
+      } else {
+        setServerHealth({
+          checked: true,
+          reachable: false,
+          aiConfigured: false,
+          model: 'gemini-3.5-flash-lite',
+        });
+      }
+      setHydrated(true);
     })();
-    refreshHealth();
     return () => {
       active = false;
     };
-  }, [refreshHealth]);
+  }, []);
 
   useEffect(() => {
     if (!hydrated) return;

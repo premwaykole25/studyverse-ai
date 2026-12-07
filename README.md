@@ -107,3 +107,18 @@ npm run build
 npm start
 ```
 In production, the Express server binds `0.0.0.0:$PORT`, serves the built `client/dist` bundle alongside `/api/*`, and exposes `GET /api/health` for health checks.
+
+---
+
+## Testing, Coverage & Linting
+
+Automated tests cover server unit logic, API & database/room integration (`supertest`), React components/validation (`vitest` + `@testing-library/react`), and browser workflows (`Playwright`), alongside ESLint + `jsx-a11y` checks:
+
+```bash
+npm run lint              # ESLint + React Hooks + jsx-a11y accessibility audit
+npm run test:unit         # Server unit tests + client unit & component tests
+npm run test:integration  # Express API & Study Rooms integration suite
+npm test                  # All server and client Vitest suites
+npm run test:coverage     # Full V8 coverage report (statements, branches, functions, lines)
+npm run test:e2e          # Playwright Chromium end-to-end user workflows
+```
