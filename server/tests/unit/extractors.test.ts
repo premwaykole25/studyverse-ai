@@ -1,11 +1,21 @@
 import JSZip from 'jszip';
-import { describe, expect, it } from 'vitest';
-import { AppError } from '../../src/middleware/errorHandler.js';
-import {
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const fetchTranscriptMock = vi.fn();
+
+vi.mock('youtube-transcript', () => ({
+  YoutubeTranscript: {
+    fetchTranscript: fetchTranscriptMock,
+  },
+}));
+
+const { AppError } = await import('../../src/middleware/errorHandler.js');
+const {
   extractFromUploadedFile,
+  extractYouTubeTranscript,
   extractYouTubeVideoId,
   hasValidImageSignature,
-} from '../../src/services/extractors.js';
+} = await import('../../src/services/extractors.js');
 
 function makeMulterFile(originalname: string, buffer: Buffer, mimetype = 'application/octet-stream'): Express.Multer.File {
   return {
@@ -23,15 +33,18 @@ function makeMulterFile(originalname: string, buffer: Buffer, mimetype = 'applic
 }
 
 describe('extractYouTubeVideoId', () => {
-  it('parses standard, short, embed, live, and shorts YouTube URLs', () => {
+  it('parses standard, mobile, music, short, embed, live, and shorts YouTube URLs', () => {
     expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://m.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://music.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
     expect(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ?t=12')).toBe('dQw4w9WgXcQ');
     expect(extractYouTubeVideoId('https://youtube.com/shorts/abcDEF123')).toBe('abcDEF123');
     expect(extractYouTubeVideoId('https://www.youtube.com/embed/xyz123456')).toBe('xyz123456');
   });
 
-  it('rejects spoofed lookalike domains and unsafe protocols', () => {
+  it('rejects spoofed lookalike domains, unknown subdomains, and unsafe protocols', () => {
     expect(extractYouTubeVideoId('https://evil-youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(extractYouTubeVideoId('https://sub.youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
     expect(extractYouTubeVideoId('javascript:alert(1)')).toBeNull();
     expect(extractYouTubeVideoId('not a url')).toBeNull();
   });
@@ -123,5 +136,70 @@ describe('extractFromUploadedFile', () => {
       expect(err).toBeInstanceOf(AppError);
       expect((err as AppError).code).toBe('EMPTY_PRESENTATION');
     }
+  });
+
+  it('rejects whitespace-only .txt, invalid PPTX signatures, and short legacy .doc/.ppt binaries', async () => {
+    await expect(
+      extractFromUploadedFile(makeMulterFile('spaces.txt', Buffer.from('   \n\t  ')))
+    ).rejects.toMatchObject({ code: 'EMPTY_DOCUMENT', statusCode: 422 });
+
+    await expect(
+      extractFromUploadedFile(makeMulterFile('corrupt.pptx', Buffer.from('not a zip')))
+    ).rejects.toMatchObject({ code: 'INVALID_FILE_SIGNATURE', statusCode: 400 });
+
+    await expect(
+      extractFromUploadedFile(makeMulterFile('old.doc', Buffer.from('short binary blob')))
+    ).rejects.toMatchObject({ code: 'LEGACY_FORMAT_UNSUPPORTED', statusCode: 422 });
+
+    await expect(
+      extractFromUploadedFile(makeMulterFile('old.ppt', Buffer.from('short ppt blob')))
+    ).rejects.toMatchObject({ code: 'LEGACY_FORMAT_UNSUPPORTED', statusCode: 422 });
+  });
+});
+
+describe('extractYouTubeTranscript', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    fetchTranscriptMock.mockReset();
+  });
+
+  it('rejects invalid YouTube URLs cleanly', async () => {
+    await expect(extractYouTubeTranscript('https://example.com/video')).rejects.toMatchObject({
+      code: 'INVALID_YOUTUBE_URL',
+      statusCode: 400,
+    });
+  });
+
+  it('formats timestamps and metadata when captions succeed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ title: 'Linear Algebra Basics' }),
+      })
+    );
+    fetchTranscriptMock.mockResolvedValueOnce([
+      { text: 'Vectors represent magnitude and direction.', offset: 5000 },
+      { text: 'Matrices transform vector spaces.', offset: 65000 },
+    ]);
+
+    const res = await extractYouTubeTranscript('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(res.title).toBe('Linear Algebra Basics');
+    expect(res.sourceType).toBe('youtube');
+    expect(res.extractedText).toContain('[Timestamp 00:00]\nVectors represent magnitude and direction.');
+    expect(res.extractedText).toContain('[Timestamp 01:05]\nMatrices transform vector spaces.');
+  });
+
+  it('throws TRANSCRIPT_UNAVAILABLE when captions are disabled or empty', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network timeout')));
+    fetchTranscriptMock.mockResolvedValueOnce([]);
+
+    await expect(
+      extractYouTubeTranscript('https://youtu.be/dQw4w9WgXcQ')
+    ).rejects.toMatchObject({
+      code: 'TRANSCRIPT_UNAVAILABLE',
+      statusCode: 422,
+    });
   });
 });

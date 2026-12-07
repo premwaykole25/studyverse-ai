@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Lock, Mail, School, Target, User } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/Common';
 import { useStudyVerse } from '@/store/StudyVerseContext';
@@ -59,8 +59,17 @@ export const AuthPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-slate-50 dark:bg-navy-950">
+      <a
+        href="#auth-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-elevated"
+      >
+        Skip to sign-in form
+      </a>
       {/* Left Brand Column */}
-      <div className="hidden w-1/2 flex-col justify-between bg-gradient-to-br from-navy-950 via-brand-950 to-indigo-950 p-12 text-white lg:flex">
+      <aside
+        aria-label="StudyVerse Platform Highlights"
+        className="hidden w-1/2 flex-col justify-between bg-gradient-to-br from-navy-950 via-brand-950 to-indigo-950 p-12 text-white lg:flex"
+      >
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white shadow-glow">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -76,9 +85,9 @@ export const AuthPage: React.FC = () => {
         </div>
 
         <div className="max-w-md space-y-6">
-          <h1 className="font-heading text-3xl font-bold leading-tight">
+          <p className="font-heading text-3xl font-bold leading-tight">
             Your intelligent academic workspace.
-          </h1>
+          </p>
           <p className="text-sm leading-relaxed text-indigo-200">
             Upload lecture documents, scan handwritten notes, talk to your AI Voice Teacher, evaluate written exam answers, and collaborate with peers in real time.
           </p>
@@ -99,10 +108,10 @@ export const AuthPage: React.FC = () => {
         </div>
 
         <p className="text-xs text-indigo-300">StudyVerse AI • Personal Learning Platform</p>
-      </div>
+      </aside>
 
       {/* Right Form Column */}
-      <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10">
+      <main id="auth-main" tabIndex={-1} className="flex flex-1 flex-col items-center justify-center p-6 focus:outline-none sm:p-10">
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <BrandLogo />
@@ -121,7 +130,7 @@ export const AuthPage: React.FC = () => {
                 className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
                   mode === 'signup'
                     ? 'bg-white text-slate-900 shadow-soft dark:bg-navy-800 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
                 }`}
               >
                 Create Account
@@ -137,17 +146,17 @@ export const AuthPage: React.FC = () => {
                 className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
                   mode === 'signin'
                     ? 'bg-white text-slate-900 shadow-soft dark:bg-navy-800 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
                 }`}
               >
                 Sign In
               </button>
             </div>
 
-            <h2 className="font-heading text-xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-heading text-xl font-bold text-slate-900 dark:text-white">
               {mode === 'signup' ? 'Create your StudyVerse account' : 'Sign in to your workspace'}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {mode === 'signup'
                 ? 'Enter your details below to personalize your study workspace.'
                 : 'Enter your email and password to continue studying.'}
@@ -305,9 +314,18 @@ export const AuthPage: React.FC = () => {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
+
+            <div className="mt-5 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
+              <Link
+                to="/overview"
+                className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+              >
+                Explore platform features &amp; capabilities →
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

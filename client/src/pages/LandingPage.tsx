@@ -99,13 +99,19 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 dark:bg-navy-950 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-elevated"
+      >
+        Skip to main content
+      </a>
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-navy-950/85">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/">
+          <Link to="/" aria-label="StudyVerse AI Home">
             <BrandLogo />
           </Link>
-          <div className="hidden items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 md:flex">
+          <nav aria-label="Primary landing navigation" className="hidden items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 md:flex">
             <a href="#capabilities" className="hover:text-brand-600 dark:hover:text-brand-400">
               Platform
             </a>
@@ -118,7 +124,7 @@ export const LandingPage: React.FC = () => {
             <Link to="/study-rooms" className="hover:text-brand-600 dark:hover:text-brand-400">
               Study Rooms
             </Link>
-          </div>
+          </nav>
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -146,6 +152,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </header>
 
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
       {/* Hero Section */}
       <section className="bg-saas-grid relative overflow-hidden border-b border-slate-200/70 dark:border-slate-800/70">
         <div className="pointer-events-none absolute inset-x-0 -top-44 h-[440px] bg-gradient-to-b from-brand-500/15 via-violet-500/10 to-transparent blur-3xl dark:from-brand-500/25" />
@@ -314,8 +321,9 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+      </main>
 
-      <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+      <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
         StudyVerse AI — Upload. Understand. Master.
       </footer>
     </div>

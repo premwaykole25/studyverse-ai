@@ -125,7 +125,8 @@ async function extractPptx(buffer: Buffer, baseTitle: string): Promise<Extractio
       const numA = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
       const numB = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
       return numA - numB;
-    });
+    })
+    .slice(0, 300);
 
   if (slideFiles.length === 0) {
     throw new AppError('No slides were found inside this PPTX archive.', {
@@ -317,7 +318,13 @@ export function extractYouTubeVideoId(url: string): string | null {
       const id = parsed.pathname.split('/').filter(Boolean)[0];
       return id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : null;
     }
-    if (host === 'youtube.com' || host.endsWith('.youtube.com')) {
+    const allowedYouTubeHosts = new Set([
+      'youtube.com',
+      'www.youtube.com',
+      'm.youtube.com',
+      'music.youtube.com',
+    ]);
+    if (allowedYouTubeHosts.has(host)) {
       const v = parsed.searchParams.get('v');
       if (v && /^[A-Za-z0-9_-]{6,20}$/.test(v)) return v;
       const parts = parsed.pathname.split('/').filter(Boolean);

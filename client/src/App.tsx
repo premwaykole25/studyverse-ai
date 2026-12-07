@@ -39,7 +39,7 @@ const RouteFallback: React.FC = () => (
 
 const ShellRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { state, hydrated } = useStudyVerse();
-  if (!hydrated) return null;
+  if (!hydrated) return <RouteFallback />;
   if (!state.profile.isAuthenticated) {
     return <Navigate to="/auth" replace />;
   }
@@ -48,7 +48,7 @@ const ShellRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const RootEntry: React.FC = () => {
   const { state, hydrated } = useStudyVerse();
-  if (!hydrated) return null;
+  if (!hydrated) return <RouteFallback />;
   if (!state.profile.isAuthenticated) {
     return <Navigate to="/auth" replace />;
   }
@@ -57,7 +57,7 @@ const RootEntry: React.FC = () => {
 
 const AuthEntry: React.FC = () => {
   const { state, hydrated } = useStudyVerse();
-  if (!hydrated) return null;
+  if (!hydrated) return <RouteFallback />;
   if (state.profile.isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }

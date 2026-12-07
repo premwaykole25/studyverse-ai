@@ -427,4 +427,142 @@ describe('StudyVerse API integration', () => {
     expect(allBusyRes.body.error.retryable).toBe(true);
     expect(allBusyRes.body.error.message).not.toContain('{"error"');
   });
+
+  it('covers note section regeneration, mock exam, planner, analytics, paper analyzer, YouTube validation, and room listing', async () => {
+    const sampleContent =
+      'Thermodynamics studies heat, work, and entropy. The first law states energy is conserved across closed thermodynamic processes.';
+
+    // YouTube URL validation on /api/materials/youtube
+    const badYt = await request(app).post('/api/materials/youtube').send({ url: 'https://evil.example/watch?v=1234567' });
+    expect(badYt.status).toBe(400);
+    expect(badYt.body.error.code).toBe('INVALID_YOUTUBE_URL');
+
+    // Regenerate note section
+    generateContentMock.mockResolvedValueOnce({
+      text: JSON.stringify({ updatedSection: 'Updated concise thermodynamic summary.' }),
+    });
+    const regenRes = await request(app).post('/api/ai/notes/regenerate-section').send({
+      title: 'Thermodynamics',
+      content: sampleContent,
+      sectionKey: 'summary',
+      currentValue: 'Old summary',
+    });
+    expect(regenRes.status).toBe(200);
+    expect(regenRes.body.data.updatedSection).toBe('Updated concise thermodynamic summary.');
+
+    // Mock exam
+    generateContentMock.mockResolvedValueOnce({
+      text: JSON.stringify({
+        title: 'Thermodynamics Exam',
+        questions: [
+          {
+            question: 'What does the first law conserve?',
+            options: ['Entropy', 'Energy', 'Pressure', 'Volume'],
+            correctIndex: 1,
+            explanation: 'First law states energy is conserved.',
+          },
+        ],
+      }),
+    });
+    const examRes = await request(app).post('/api/ai/exam').send({
+      title: 'Thermodynamics',
+      content: sampleContent,
+      questionCount: 5,
+      difficulty: 'medium',
+    });
+    expect(examRes.status).toBe(200);
+    expect(examRes.body.data.questions).toHaveLength(1);
+
+    // Study planner
+    generateContentMock.mockResolvedValueOnce({
+      text: JSON.stringify({
+        planTitle: 'Finals Sprint',
+        strategySummary: 'Focus on laws and problem sets.',
+        dailySchedule: [
+          {
+            dayNumber: 1,
+            dateLabel: 'Day 1',
+            focusTheme: 'First Law',
+            tasks: [
+              {
+                id: 't1',
+                subject: 'Physics',
+                chapter: 'Thermodynamics',
+                taskType: 'study',
+                durationMinutes: 45,
+                priority: 'high',
+                description: 'Review energy balance derivations.',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    const planRes = await request(app).post('/api/ai/planner').send({
+      subjects: [{ name: 'Physics', chapters: ['Thermodynamics'], difficulty: 'medium' }],
+      examDate: '2026-12-20',
+      dailyHours: 3,
+    });
+    expect(planRes.status).toBe(200);
+    expect(planRes.body.data.dailySchedule).toHaveLength(1);
+
+    // Analytics insights
+    generateContentMock.mockResolvedValueOnce({
+      text: JSON.stringify({
+        overallAssessment: 'Strong fundamentals with minor formula slips.',
+        strongTopics: ['Energy Conservation'],
+        weakTopics: ['Entropy Calculations'],
+        repeatedMistakes: ['Sign convention on work'],
+        recommendations: [
+          { title: 'Review Entropy Formulas', actionType: 'flashcards', reason: 'Reinforce ΔS equations.' },
+        ],
+      }),
+    });
+    const analyticsRes = await request(app).post('/api/ai/analytics').send({
+      attempts: [
+        {
+          title: 'Midterm Quiz',
+          scorePercent: 75,
+          topicBreakdown: [{ topic: 'Entropy', correct: 3, total: 4 }],
+          missedQuestions: ['Calculate reversible entropy change'],
+        },
+      ],
+    });
+    expect(analyticsRes.status).toBe(200);
+    expect(analyticsRes.body.data.recommendations).toHaveLength(1);
+
+    // Paper analyzer
+    generateContentMock.mockResolvedValueOnce({
+      text: JSON.stringify({
+        examTitle: 'Physics Semester Paper',
+        disclaimer: 'Derived strictly from uploaded paper text.',
+        summary: 'High frequency of heat-engine questions.',
+        recurringTopics: [
+          { topic: 'Carnot Cycle', frequencyCount: 3, weightagePercent: 30 },
+        ],
+        practicePaper: [
+          {
+            number: 1,
+            question: 'Derive Carnot efficiency.',
+            marks: 8,
+            topic: 'Carnot Cycle',
+            difficulty: 'medium',
+            markingHint: 'Include isothermal & adiabatic stages.',
+          },
+        ],
+      }),
+    });
+    const paperRes = await request(app).post('/api/ai/paper-analyzer').send({
+      examTitle: 'Physics Semester Paper',
+      papersText: 'Q1 Derive Carnot engine efficiency between reservoirs T1 and T2. Q2 State second law of thermodynamics.',
+      practiceCount: 4,
+    });
+    expect(paperRes.status).toBe(200);
+    expect(paperRes.body.data.recurringTopics[0].topic).toBe('Carnot Cycle');
+
+    // Room listing
+    const listRes = await request(app).get('/api/rooms');
+    expect(listRes.status).toBe(200);
+    expect(Array.isArray(listRes.body.rooms)).toBe(true);
+  });
 });

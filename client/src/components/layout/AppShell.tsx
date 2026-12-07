@@ -123,7 +123,7 @@ const SidebarNavContent: React.FC<SidebarNavContentProps> = ({
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             {collapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -148,7 +148,7 @@ const SidebarNavContent: React.FC<SidebarNavContentProps> = ({
         {NAV_GROUPS.map((group) => (
           <div key={group.heading}>
             {(!collapsed || isMobile) && (
-              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">
                 {group.heading}
               </p>
             )}
@@ -411,7 +411,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <Search className="h-4 w-4 shrink-0" />
                 <span className="truncate">Search materials, notes, tools...</span>
               </span>
-              <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400 dark:border-slate-700 dark:bg-navy-900 sm:inline-block">
+              <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:border-slate-700 dark:bg-navy-900 dark:text-slate-400 sm:inline-block">
                 Ctrl K
               </kbd>
             </button>
@@ -617,7 +617,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label="Close search modal"
+                className="rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 ESC
               </button>

@@ -90,6 +90,7 @@ NODE_ENV=development
 CLIENT_ORIGIN=http://localhost:5173
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.5-flash,gemini-2.0-flash,gemini-2.0-flash-lite
 ```
 
 > **Security note:** Never commit `.env` or any file containing real API keys. `.gitignore` excludes all `.env*` files except `.env.example`.
@@ -122,3 +123,12 @@ npm test                  # All server and client Vitest suites
 npm run test:coverage     # Full V8 coverage report (statements, branches, functions, lines)
 npm run test:e2e          # Playwright Chromium end-to-end user workflows
 ```
+
+---
+
+## Security & Deployment (Vercel)
+
+- **Server-side Gemini Gateway:** All Google Gemini API requests run exclusively inside `server/src/services/gemini.ts` and `api/index.mjs`; secrets are read from deployment environment variables (`GEMINI_API_KEY`) and scrubbed from error payloads via `redactSecrets()`.
+- **Failover Resilience:** Transient `503 UNAVAILABLE` responses automatically fail over across configured Gemini fallback models (`GEMINI_FALLBACK_MODELS`).
+- **Headers, CORS & Upload Validation:** `vercel.json` enforces `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`. Uploaded PDFs, DOCX, PPTX, and OCR images verify magic-byte signatures, YouTube URLs enforce an explicit hostname allowlist, and `/api/*` endpoints apply `express-rate-limit` and Zod schema validation.
+- **Deploy to Vercel:** Link the project (`vercel link`), configure `GEMINI_API_KEY`, `GEMINI_MODEL`, and `NODE_ENV=production` in Vercel Environment Variables, then run `vercel --prod`.

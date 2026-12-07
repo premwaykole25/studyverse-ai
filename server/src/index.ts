@@ -100,10 +100,17 @@ if (!process.env.VERCEL && fs.existsSync(clientDist)) {
 app.use(errorHandler);
 
 if (!process.env.VERCEL && !process.env.VITEST && config.nodeEnv !== 'test') {
-  app.listen(config.port, '0.0.0.0', () => {
+  const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`StudyVerse AI server listening on http://0.0.0.0:${config.port}`);
     console.log(`Gemini AI status: ${isAiConfigured() ? 'configured' : 'NOT configured (set GEMINI_API_KEY in environment)'}`);
   });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 export default app;

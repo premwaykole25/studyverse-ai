@@ -7,10 +7,85 @@ test.describe('StudyVerse AI End-to-End Workflows', () => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
-    // 1. First visit opens Sign Up page with empty fields
+    // Mock AI Studio endpoints for deterministic E2E workflow verification
+    await page.route('**/api/ai/notes', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            chapterTitle: 'Cellular Respiration Mastery',
+            introduction: 'Cells convert glucose and oxygen into usable ATP energy.',
+            topics: [
+              { title: 'Glycolysis', explanation: 'Breaks glucose into pyruvate in cytosol.', keyTakeaway: 'Produces 2 ATP' },
+            ],
+            definitions: [{ term: 'ATP', definition: 'Primary energy currency of the cell.' }],
+            keyPoints: ['Oxidative phosphorylation generates the highest ATP yield.'],
+            examples: [],
+            advantagesDisadvantages: { advantages: [], disadvantages: [] },
+            formulas: [],
+            summary: 'Cellular respiration powers eukaryotic cell metabolism.',
+            examQuestions: [],
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/ai/flashcards', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            cards: [
+              {
+                front: 'Where does glycolysis occur?',
+                back: 'In the cytosol.',
+                topic: 'Cellular Respiration',
+                difficulty: 'easy',
+                sourceRef: 'Test Chapter',
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/ai/quiz', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            title: 'Respiration Check',
+            questions: [
+              {
+                question: 'Which organelle drives oxidative phosphorylation?',
+                options: ['Ribosome', 'Mitochondria', 'Golgi', 'Lysosome'],
+                correctIndex: 1,
+                explanation: 'Mitochondria house the electron transport chain.',
+                topic: 'Bioenergetics',
+                sourceRef: 'Test Chapter',
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    // 0. Public Overview page landmarks & SEO check
+    await page.goto('/overview');
+    await expect(page.locator('main#main-content')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    // 1. First visit opens Sign Up page with accessible main landmark & empty fields
     await page.goto('/');
     await expect(page).toHaveURL(/\/auth$/);
-    await expect(page.getByRole('heading', { name: /Create your StudyVerse account/i })).toBeVisible();
+    await expect(page.locator('main#auth-main')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Create your StudyVerse account/i })).toBeVisible();
     await expect(page.getByLabel(/Full Name/i)).toHaveValue('');
     await expect(page.getByLabel(/Email Address/i)).toHaveValue('');
 
@@ -70,6 +145,22 @@ test.describe('StudyVerse AI End-to-End Workflows', () => {
       'true'
     );
 
+    // 7.5 AI Notes, Flashcards & Quiz end-to-end UI workflows
+    await page.getByRole('link', { name: 'AI Notes' }).first().click();
+    await expect(page).toHaveURL(/\/notes$/);
+    await page.getByRole('button', { name: /Generate AI Notes/i }).first().click();
+    await expect(page.getByText('Cellular Respiration Mastery').first()).toBeVisible();
+
+    await page.getByRole('link', { name: 'Flashcards' }).first().click();
+    await expect(page).toHaveURL(/\/flashcards$/);
+    await page.getByRole('button', { name: /Generate Flashcards/i }).first().click();
+    await expect(page.getByText('Where does glycolysis occur?').first()).toBeVisible();
+
+    await page.getByRole('link', { name: 'Quiz Generator' }).first().click();
+    await expect(page).toHaveURL(/\/quiz$/);
+    await page.getByRole('button', { name: /Generate Quiz/i }).first().click();
+    await expect(page.getByText('Which organelle drives oxidative phosphorylation?').first()).toBeVisible();
+
     // 8. Navigate to Analytics & Settings cleanly
     await page.getByRole('link', { name: 'Analytics' }).first().click();
     await expect(page).toHaveURL(/\/analytics$/);
@@ -84,6 +175,13 @@ test.describe('StudyVerse AI End-to-End Workflows', () => {
       () => document.documentElement.scrollWidth > window.innerWidth + 2
     );
     expect(overflow).toBe(false);
+
+    // 10. Sign out / Logout workflow returns cleanly to /auth
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole('button', { name: /User profile menu/i }).click();
+    await page.getByRole('button', { name: /Sign Out/i }).click();
+    await expect(page).toHaveURL(/\/auth$/);
+
     expect(pageErrors).toEqual([]);
   });
 });
